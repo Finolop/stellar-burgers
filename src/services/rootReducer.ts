@@ -1,4 +1,5 @@
-// TODO: Заменить на настоящий корневой редьюсер
-export const rootReducer = (): Record<string, never> => ({
-  // TODO: Собрать здесь редьюсеры слайсов
-});
+import { combineSlices } from '@reduxjs/toolkit';
+
+import { ingredientsSlice } from './slices/ingredients-slice';
+
+export const rootReducer = combineSlices(ingredientsSlice);
