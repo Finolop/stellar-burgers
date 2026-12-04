@@ -24,8 +24,9 @@ import {
   selectIngredientsLoading,
 } from '@slices';
 import { Preloader } from '@ui';
+import clsx from 'clsx';
 import { useEffect } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useDispatch, useSelector } from '@services/store';
 
@@ -74,7 +75,7 @@ const AppContent = ({
 
   if (error) {
     return (
-      <p className={`${styles.message} text text_type_main-medium`}>
+      <p className={clsx(styles.message, 'text text_type_main-medium')}>
         Не удалось загрузить ингредиенты
         {error.message ? `: ${error.message}` : '.'}
       </p>
@@ -83,11 +84,39 @@ const AppContent = ({
 
   if (!ingredients.length) {
     return (
-      <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
+      <p className={clsx(styles.message, 'text text_type_main-medium')}>
+        Нет ингредиентов
+      </p>
     );
   }
 
   return <RouteComponent />;
+};
+
+const formatOrderNumber = (number?: string): string =>
+  number ? `#${number.padStart(6, '0')}` : '';
+
+const OrderPage = (): React.JSX.Element => {
+  const { number } = useParams<{ number: string }>();
+
+  return (
+    <div className={styles.detailPageWrap}>
+      <h3 className={clsx(styles.detailHeader, 'text text_type_digits-default')}>
+        {formatOrderNumber(number)}
+      </h3>
+      <OrderInfo />
+    </div>
+  );
+};
+
+const OrderModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
+  const { number } = useParams<{ number: string }>();
+
+  return (
+    <Modal title={formatOrderNumber(number)} onClose={onClose}>
+      <OrderInfo />
+    </Modal>
+  );
 };
 
 const RouteComponent = (): React.JSX.Element => {
@@ -151,19 +180,12 @@ const RouteComponent = (): React.JSX.Element => {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/feed/:number"
-          element={
-            <div className={styles.detailPageWrap}>
-              <OrderInfo />
-            </div>
-          }
-        />
+        <Route path="/feed/:number" element={<OrderPage />} />
         <Route
           path="/ingredients/:id"
           element={
             <div className={styles.detailPageWrap}>
-              <h3 className={`${styles.detailHeader} text text_type_main-large`}>
+              <h3 className={clsx(styles.detailHeader, 'text text_type_main-large')}>
                 Детали ингредиента
               </h3>
               <IngredientDetails />
@@ -174,9 +196,7 @@ const RouteComponent = (): React.JSX.Element => {
           path="/profile/orders/:number"
           element={
             <ProtectedRoute>
-              <div className={styles.detailPageWrap}>
-                <OrderInfo />
-              </div>
+              <OrderPage />
             </ProtectedRoute>
           }
         />
@@ -186,11 +206,7 @@ const RouteComponent = (): React.JSX.Element => {
         <Routes>
           <Route
             path="/feed/:number"
-            element={
-              <Modal title="Детали заказа" onClose={handleCloseModal}>
-                <OrderInfo />
-              </Modal>
-            }
+            element={<OrderModal onClose={handleCloseModal} />}
           />
           <Route
             path="/ingredients/:id"
@@ -204,9 +220,7 @@ const RouteComponent = (): React.JSX.Element => {
             path="/profile/orders/:number"
             element={
               <ProtectedRoute>
-                <Modal title="Детали заказа" onClose={handleCloseModal}>
-                  <OrderInfo />
-                </Modal>
+                <OrderModal onClose={handleCloseModal} />
               </ProtectedRoute>
             }
           />

@@ -12,10 +12,18 @@ export const ProfileOrders = (): React.JSX.Element => {
 
   useEffect(() => {
     void dispatch(fetchUserOrders());
+    const intervalId = setInterval(() => {
+      void dispatch(fetchUserOrders());
+    }, 5000);
+
+    return (): void => {
+      clearInterval(intervalId);
+    };
   }, [dispatch]);
 
   if (isLoading && !orders.length) {
     return <Preloader />;
   }
+
   return <ProfileOrdersUI orders={orders} />;
 };

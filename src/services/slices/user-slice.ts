@@ -5,19 +5,18 @@ import {
   registerUserApi,
   updateUserApi,
 } from '@api';
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { deleteCookie, getCookie, setCookie } from '@utils/cookie';
 
 import type { TLoginData, TRegisterData } from '@api';
-import type { SerializedError } from '@reduxjs/toolkit';
 import type { TUser } from '@utils-types';
 
 export type TUserState = {
   user: TUser | null;
   isAuthChecked: boolean;
   isLoading: boolean;
-  error: SerializedError | null;
+  error: string | null;
 };
 
 export const userInitialState: TUserState = {
@@ -27,54 +26,66 @@ export const userInitialState: TUserState = {
   error: null,
 };
 
-export const checkUserAuth = createAsyncThunk(
-  'user/checkAuth',
-  async (_, { dispatch }) => {
-    if (getCookie('accessToken')) {
-      try {
-        const res = await getUserApi();
-        dispatch(setUser(res.user));
-      } catch {
-        deleteCookie('accessToken');
-        localStorage.removeItem('refreshToken');
-      }
-    }
-    dispatch(setAuthChecked(true));
+export const checkUserAuth = createAsyncThunk<
+  TUser | null,
+  void,
+  { rejectValue: string }
+>('user/checkAuth', async (_, { rejectWithValue }) => {
+  if (!getCookie('accessToken')) {
+    return null;
   }
-);
 
-export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
-  const res = await loginUserApi(data);
-  setCookie('accessToken', res.accessToken);
-  localStorage.setItem('refreshToken', res.refreshToken);
-  return res.user;
+  try {
+    const res = await getUserApi();
+    return res.user;
+  } catch (err) {
+    deleteCookie('accessToken');
+    localStorage.removeItem('refreshToken');
+    return rejectWithValue((err as Error).message ?? 'Ошибка проверки авторизации');
+  }
 });
 
-export const registerUser = createAsyncThunk(
-  'user/register',
-  async (data: TRegisterData, { rejectWithValue }) => {
+export const loginUser = createAsyncThunk<TUser, TLoginData, { rejectValue: string }>(
+  'user/login',
+  async (data, { rejectWithValue }) => {
     try {
-      const res = await registerUserApi(data);
+      const res = await loginUserApi(data);
       setCookie('accessToken', res.accessToken);
       localStorage.setItem('refreshToken', res.refreshToken);
       return res.user;
     } catch (err) {
-      return rejectWithValue((err as Error).message || 'Ошибка регистрации');
+      return rejectWithValue((err as Error).message ?? 'Ошибка входа');
     }
   }
 );
 
-export const updateUser = createAsyncThunk(
-  'user/update',
-  async (data: Partial<TRegisterData>, { rejectWithValue }) => {
-    try {
-      const res = await updateUserApi(data);
-      return res.user;
-    } catch (err) {
-      return rejectWithValue((err as Error).message || 'Ошибка обновления данных');
-    }
+export const registerUser = createAsyncThunk<
+  TUser,
+  TRegisterData,
+  { rejectValue: string }
+>('user/register', async (data, { rejectWithValue }) => {
+  try {
+    const res = await registerUserApi(data);
+    setCookie('accessToken', res.accessToken);
+    localStorage.setItem('refreshToken', res.refreshToken);
+    return res.user;
+  } catch (err) {
+    return rejectWithValue((err as Error).message ?? 'Ошибка регистрации');
   }
-);
+});
+
+export const updateUser = createAsyncThunk<
+  TUser,
+  Partial<TRegisterData>,
+  { rejectValue: string }
+>('user/update', async (data, { rejectWithValue }) => {
+  try {
+    const res = await updateUserApi(data);
+    return res.user;
+  } catch (err) {
+    return rejectWithValue((err as Error).message ?? 'Ошибка обновления данных');
+  }
+});
 
 export const logoutUser = createAsyncThunk('user/logout', async () => {
   await logoutApi();
@@ -86,10 +97,10 @@ export const userSlice = createSlice({
   name: 'user',
   initialState: userInitialState,
   reducers: {
-    setUser: (state, action: { payload: TUser | null }) => {
+    setUser: (state, action: PayloadAction<TUser | null>) => {
       state.user = action.payload;
     },
-    setAuthChecked: (state, action: { payload: boolean }) => {
+    setAuthChecked: (state, action: PayloadAction<boolean>) => {
       state.isAuthChecked = action.payload;
     },
     clearUserError: (state) => {
@@ -104,6 +115,14 @@ export const userSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(checkUserAuth.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.isAuthChecked = true;
+      })
+      .addCase(checkUserAuth.rejected, (state) => {
+        state.user = null;
+        state.isAuthChecked = true;
+      })
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -115,7 +134,7 @@ export const userSlice = createSlice({
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error;
+        state.error = action.payload ?? 'Ошибка входа';
       })
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
@@ -128,7 +147,7 @@ export const userSlice = createSlice({
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error;
+        state.error = action.payload ?? 'Ошибка регистрации';
       })
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
@@ -140,7 +159,7 @@ export const userSlice = createSlice({
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error;
+        state.error = action.payload ?? 'Ошибка обновления данных';
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;

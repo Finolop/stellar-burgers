@@ -1,4 +1,9 @@
-import { fetchOrderByNumber, selectCurrentOrder, selectIngredients } from '@slices';
+import {
+  clearCurrentOrder,
+  fetchOrderByNumber,
+  selectCurrentOrder,
+  selectIngredients,
+} from '@slices';
 import { Preloader, OrderInfoUI } from '@ui';
 import { useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
@@ -19,11 +24,15 @@ export const OrderInfo = (): React.JSX.Element => {
     if (number) {
       void dispatch(fetchOrderByNumber(Number(number)));
     }
+    return (): void => {
+      dispatch(clearCurrentOrder());
+    };
   }, [dispatch, number]);
 
-  /* Готовим данные для отображения */
   const orderInfo = useMemo(() => {
-    if (!orderData || !ingredients.length) return null;
+    if (!orderData || orderData.number !== Number(number) || !ingredients.length) {
+      return null;
+    }
 
     const date = new Date(orderData.createdAt);
 

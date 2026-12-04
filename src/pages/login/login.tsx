@@ -22,7 +22,7 @@ export const Login = (): React.JSX.Element => {
 
   return (
     <LoginUI
-      errorText={error?.message}
+      errorText={error ?? undefined}
       email={email}
       setEmail={setEmail}
       password={password}

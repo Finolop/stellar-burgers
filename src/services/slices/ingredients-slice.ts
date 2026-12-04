@@ -16,10 +16,19 @@ const initialState: TIngredientsState = {
   error: null,
 };
 
-export const fetchIngredients = createAsyncThunk(
-  'ingredients/fetchAll',
-  getIngredientsApi
-);
+export const fetchIngredients = createAsyncThunk<
+  TIngredient[],
+  void,
+  { state: { ingredients: TIngredientsState } }
+>('ingredients/fetchAll', getIngredientsApi, {
+  condition: (_, { getState }) => {
+    const { isLoading, items } = getState().ingredients;
+    if (isLoading || items.length > 0) {
+      return false;
+    }
+    return true;
+  },
+});
 
 export const ingredientsSlice = createSlice({
   name: 'ingredients',

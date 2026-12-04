@@ -23,7 +23,7 @@ export const Register = (): React.JSX.Element => {
 
   return (
     <RegisterUI
-      errorText={error ?? ''}
+      errorText={error ?? undefined}
       email={email}
       userName={userName}
       password={password}

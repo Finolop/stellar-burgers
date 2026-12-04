@@ -12,6 +12,7 @@ export type TFeedSliceState = {
   error: SerializedError | null;
   currentOrder: TOrder | null;
   isOrderLoading: boolean;
+  currentOrderRequestId: string | null;
 };
 
 export const feedInitialState: TFeedSliceState = {
@@ -22,6 +23,7 @@ export const feedInitialState: TFeedSliceState = {
   error: null,
   currentOrder: null,
   isOrderLoading: false,
+  currentOrderRequestId: null,
 };
 
 export const fetchFeeds = createAsyncThunk('feed/fetchAll', getFeedsApi);
@@ -65,16 +67,21 @@ export const feedSlice = createSlice({
         state.isLoading = false;
         state.error = action.error;
       })
-      .addCase(fetchOrderByNumber.pending, (state) => {
+      .addCase(fetchOrderByNumber.pending, (state, action) => {
         state.isOrderLoading = true;
         state.currentOrder = null;
+        state.currentOrderRequestId = action.meta.requestId;
       })
       .addCase(fetchOrderByNumber.fulfilled, (state, action) => {
+        if (state.currentOrderRequestId !== action.meta.requestId) return;
         state.isOrderLoading = false;
+        state.currentOrderRequestId = null;
         state.currentOrder = action.payload;
       })
-      .addCase(fetchOrderByNumber.rejected, (state) => {
+      .addCase(fetchOrderByNumber.rejected, (state, action) => {
+        if (state.currentOrderRequestId !== action.meta.requestId) return;
         state.isOrderLoading = false;
+        state.currentOrderRequestId = null;
       });
   },
 });

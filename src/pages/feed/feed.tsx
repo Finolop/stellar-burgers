@@ -11,6 +11,13 @@ export const Feed = (): React.JSX.Element => {
 
   useEffect(() => {
     void dispatch(fetchFeeds());
+    const intervalId = setInterval(() => {
+      void dispatch(fetchFeeds());
+    }, 5000);
+
+    return (): void => {
+      clearInterval(intervalId);
+    };
   }, [dispatch]);
 
   const handleGetFeeds = (): void => {
