@@ -1,4 +1,3 @@
-import { fetchIngredients } from '@/services/slices';
 import {
   AppHeader,
   IngredientDetails,
@@ -17,13 +16,20 @@ import {
   Register,
   ResetPassword,
 } from '@pages';
+import {
+  checkUserAuth,
+  fetchIngredients,
+  selectIngredients,
+  selectIngredientsError,
+  selectIngredientsLoading,
+} from '@slices';
+import { Preloader } from '@ui';
 import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-// import { Preloader } from '@ui';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
-// import type { AppContentProps } from './type';
-// import type { TIngredient } from '@utils-types';
+import { useDispatch, useSelector } from '@services/store';
+
+import type { AppContentProps } from './type';
 import type { Location } from 'react-router-dom';
 
 import '../../index.css';
@@ -31,23 +37,24 @@ import '../../index.css';
 import styles from './app.module.css';
 
 const App = (): React.JSX.Element => {
-  // const ingredients: TIngredient[] = [];
-  // const isIngredientsLoading = false;
-  // const ingredientsError = null;
   const dispatch = useDispatch();
+  const ingredients = useSelector(selectIngredients);
+  const isIngredientsLoading = useSelector(selectIngredientsLoading);
+  const ingredientsError = useSelector(selectIngredientsError);
+
   useEffect(() => {
     void dispatch(fetchIngredients());
+    void dispatch(checkUserAuth());
   }, [dispatch]);
 
   return (
     <div className={styles.app}>
       <AppHeader />
-      {/* <AppContent
+      <AppContent
         ingredients={ingredients}
         isLoading={isIngredientsLoading}
         error={ingredientsError}
-      /> */}
-      <RouteComponent />
+      />
     </div>
   );
 };
@@ -56,32 +63,32 @@ export default App;
 
 /* Маршруты показываются только когда ингредиенты загружены: без них не
    отрисовать ни конструктор, ни состав заказа. */
-// const AppContent = ({
-//   ingredients,
-//   isLoading,
-//   error,
-// }: AppContentProps): React.JSX.Element => {
-//   if (isLoading) {
-//     return <Preloader />;
-//   }
+const AppContent = ({
+  ingredients,
+  isLoading,
+  error,
+}: AppContentProps): React.JSX.Element => {
+  if (isLoading) {
+    return <Preloader />;
+  }
 
-//   if (error) {
-//     return (
-//       <p className={`${styles.message} text text_type_main-medium`}>
-//         Не удалось загрузить ингредиенты
-//         {error.message ? `: ${error.message}` : '.'}
-//       </p>
-//     );
-//   }
+  if (error) {
+    return (
+      <p className={`${styles.message} text text_type_main-medium`}>
+        Не удалось загрузить ингредиенты
+        {error.message ? `: ${error.message}` : '.'}
+      </p>
+    );
+  }
 
-//   if (!ingredients.length) {
-//     return (
-//       <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
-//     );
-//   }
+  if (!ingredients.length) {
+    return (
+      <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
+    );
+  }
 
-//   return <RouteComponent />;
-// };
+  return <RouteComponent />;
+};
 
 const RouteComponent = (): React.JSX.Element => {
   const location = useLocation();

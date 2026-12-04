@@ -1,0 +1,92 @@
+import { getFeedsApi, getOrderByNumberApi } from '@api';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+
+import type { SerializedError } from '@reduxjs/toolkit';
+import type { TOrder } from '@utils-types';
+
+export type TFeedSliceState = {
+  orders: TOrder[];
+  total: number;
+  totalToday: number;
+  isLoading: boolean;
+  error: SerializedError | null;
+  currentOrder: TOrder | null;
+  isOrderLoading: boolean;
+};
+
+export const feedInitialState: TFeedSliceState = {
+  orders: [],
+  total: 0,
+  totalToday: 0,
+  isLoading: false,
+  error: null,
+  currentOrder: null,
+  isOrderLoading: false,
+};
+
+export const fetchFeeds = createAsyncThunk('feed/fetchAll', getFeedsApi);
+
+export const fetchOrderByNumber = createAsyncThunk(
+  'feed/fetchByNumber',
+  async (number: number) => {
+    const response = await getOrderByNumberApi(number);
+    return response.orders[0] ?? null;
+  }
+);
+
+export const feedSlice = createSlice({
+  name: 'feed',
+  initialState: feedInitialState,
+  reducers: {
+    clearCurrentOrder: (state) => {
+      state.currentOrder = null;
+    },
+  },
+  selectors: {
+    selectFeedState: (state) => state,
+    selectFeedOrders: (state) => state.orders,
+    selectFeedLoading: (state) => state.isLoading,
+    selectCurrentOrder: (state) => state.currentOrder,
+    selectOrderLoading: (state) => state.isOrderLoading,
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchFeeds.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchFeeds.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.orders = action.payload.orders;
+        state.total = action.payload.total;
+        state.totalToday = action.payload.totalToday;
+      })
+      .addCase(fetchFeeds.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error;
+      })
+      .addCase(fetchOrderByNumber.pending, (state) => {
+        state.isOrderLoading = true;
+        state.currentOrder = null;
+      })
+      .addCase(fetchOrderByNumber.fulfilled, (state, action) => {
+        state.isOrderLoading = false;
+        state.currentOrder = action.payload;
+      })
+      .addCase(fetchOrderByNumber.rejected, (state) => {
+        state.isOrderLoading = false;
+      });
+  },
+});
+
+export const { clearCurrentOrder } = feedSlice.actions;
+
+export const {
+  selectFeedState,
+  selectFeedOrders,
+  selectFeedLoading,
+  selectCurrentOrder,
+  selectOrderLoading,
+} = feedSlice.selectors;
+
+export default feedSlice.reducer;

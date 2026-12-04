@@ -10,7 +10,7 @@ export type TIngredientsState = {
   error: SerializedError | null;
 };
 
-export const initialState: TIngredientsState = {
+const initialState: TIngredientsState = {
   items: [],
   isLoading: false,
   error: null,
