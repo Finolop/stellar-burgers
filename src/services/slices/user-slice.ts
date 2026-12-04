@@ -10,13 +10,14 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { deleteCookie, getCookie, setCookie } from '@utils/cookie';
 
 import type { TLoginData, TRegisterData } from '@api';
+import type { SerializedError } from '@reduxjs/toolkit';
 import type { TUser } from '@utils-types';
 
 export type TUserState = {
   user: TUser | null;
   isAuthChecked: boolean;
   isLoading: boolean;
-  error: string | null;
+  error: SerializedError | null;
 };
 
 export const userInitialState: TUserState = {
@@ -42,19 +43,12 @@ export const checkUserAuth = createAsyncThunk(
   }
 );
 
-export const loginUser = createAsyncThunk(
-  'user/login',
-  async (data: TLoginData, { rejectWithValue }) => {
-    try {
-      const res = await loginUserApi(data);
-      setCookie('accessToken', res.accessToken);
-      localStorage.setItem('refreshToken', res.refreshToken);
-      return res.user;
-    } catch (err) {
-      return rejectWithValue((err as Error).message || 'Ошибка входа');
-    }
-  }
-);
+export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
+  const res = await loginUserApi(data);
+  setCookie('accessToken', res.accessToken);
+  localStorage.setItem('refreshToken', res.refreshToken);
+  return res.user;
+});
 
 export const registerUser = createAsyncThunk(
   'user/register',
@@ -121,7 +115,7 @@ export const userSlice = createSlice({
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Ошибка входа';
+        state.error = action.error;
       })
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
@@ -134,7 +128,7 @@ export const userSlice = createSlice({
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Ошибка регистрации';
+        state.error = action.error;
       })
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
@@ -146,7 +140,7 @@ export const userSlice = createSlice({
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Ошибка обновления данных';
+        state.error = action.error;
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;

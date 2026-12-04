@@ -1,8 +1,4 @@
-import {
-  fetchOrderByNumber,
-  selectCurrentOrder,
-  selectIngredients,
-} from '@/services/slices';
+import { fetchOrderByNumber, selectCurrentOrder, selectIngredients } from '@slices';
 import { Preloader, OrderInfoUI } from '@ui';
 import { useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';

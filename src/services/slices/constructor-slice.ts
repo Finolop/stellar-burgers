@@ -47,7 +47,7 @@ export const constructorSlice = createSlice({
 });
 
 export const { addIngredient, removeIngredient, moveIngredient, clearConstructor } =
-  constructorSlice.selectors ? constructorSlice.actions : constructorSlice.actions;
+  constructorSlice.actions;
 
 export const { selectConstructorState } = constructorSlice.selectors;
 
