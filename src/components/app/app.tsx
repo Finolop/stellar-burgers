@@ -24,7 +24,7 @@ import {
   selectIngredientsLoading,
 } from '@slices';
 import { Preloader } from '@ui';
-import clsx from 'clsx';
+import { clsx } from 'clsx';
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 

@@ -9,6 +9,7 @@ export type TFeedSliceState = {
   total: number;
   totalToday: number;
   isLoading: boolean;
+  feedsRequestId: string | null;
   error: SerializedError | null;
   currentOrder: TOrder | null;
   isOrderLoading: boolean;
@@ -20,6 +21,7 @@ export const feedInitialState: TFeedSliceState = {
   total: 0,
   totalToday: 0,
   isLoading: false,
+  feedsRequestId: null,
   error: null,
   currentOrder: null,
   isOrderLoading: false,
@@ -42,6 +44,8 @@ export const feedSlice = createSlice({
   reducers: {
     clearCurrentOrder: (state) => {
       state.currentOrder = null;
+      state.isOrderLoading = false;
+      state.currentOrderRequestId = null;
     },
   },
   selectors: {
@@ -53,18 +57,23 @@ export const feedSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchFeeds.pending, (state) => {
+      .addCase(fetchFeeds.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.feedsRequestId = action.meta.requestId;
       })
       .addCase(fetchFeeds.fulfilled, (state, action) => {
+        if (state.feedsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
+        state.feedsRequestId = null;
         state.orders = action.payload.orders;
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
       })
       .addCase(fetchFeeds.rejected, (state, action) => {
+        if (state.feedsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
+        state.feedsRequestId = null;
         state.error = action.error;
       })
       .addCase(fetchOrderByNumber.pending, (state, action) => {

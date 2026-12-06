@@ -1,8 +1,10 @@
-import { useDispatch, useSelector } from '@/services/store';
 import { fetchUserOrders, selectUserOrders, selectUserOrdersLoading } from '@slices';
 import { Preloader } from '@ui';
 import { ProfileOrdersUI } from '@ui-pages';
 import { useEffect } from 'react';
+
+import { useDispatch, useSelector } from '@services/store';
+import { ORDERS_REFRESH_INTERVAL_MS } from '@utils/constants';
 
 export const ProfileOrders = (): React.JSX.Element => {
   const dispatch = useDispatch();
@@ -11,13 +13,25 @@ export const ProfileOrders = (): React.JSX.Element => {
   const isLoading = useSelector(selectUserOrdersLoading);
 
   useEffect(() => {
-    void dispatch(fetchUserOrders());
-    const intervalId = setInterval(() => {
-      void dispatch(fetchUserOrders());
-    }, 5000);
+    let isStopped = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const refresh = async (): Promise<void> => {
+      await dispatch(fetchUserOrders());
+      if (!isStopped) {
+        timeoutId = setTimeout(() => {
+          void refresh();
+        }, ORDERS_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    void refresh();
 
     return (): void => {
-      clearInterval(intervalId);
+      isStopped = true;
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
     };
   }, [dispatch]);
 

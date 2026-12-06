@@ -1,5 +1,4 @@
 import {
-  clearConstructor,
   clearOrderModalData,
   createOrder,
   selectConstructorState,
@@ -37,11 +36,7 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
       constructorItems.bun._id,
     ];
 
-    void dispatch(createOrder(ingredientIds)).then((res) => {
-      if (createOrder.fulfilled.match(res)) {
-        dispatch(clearConstructor());
-      }
-    });
+    void dispatch(createOrder(ingredientIds));
   };
 
   const closeOrderModal = (): void => {

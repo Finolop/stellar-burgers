@@ -1,6 +1,7 @@
-import { getCookie } from '@/utils/cookie';
 import { getOrdersApi, orderBurgerApi } from '@api';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+
+import { getCookie } from '@utils/cookie';
 
 import { logoutUser } from './user-slice';
 
@@ -8,6 +9,7 @@ import type { TOrder } from '@utils-types';
 
 export type TOrderState = {
   orderRequest: boolean;
+  orderRequestId: string | null;
   orderModalData: TOrder | null;
   userOrders: TOrder[];
   isUserOrdersLoading: boolean;
@@ -17,6 +19,7 @@ export type TOrderState = {
 
 export const orderInitialState: TOrderState = {
   orderRequest: false,
+  orderRequestId: null,
   orderModalData: null,
   userOrders: [],
   isUserOrdersLoading: false,
@@ -53,16 +56,22 @@ export const orderSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(createOrder.pending, (state) => {
+      .addCase(createOrder.pending, (state, action) => {
         state.orderRequest = true;
+        state.orderModalData = null;
         state.error = null;
+        state.orderRequestId = action.meta.requestId;
       })
       .addCase(createOrder.fulfilled, (state, action) => {
+        if (state.orderRequestId !== action.meta.requestId) return;
         state.orderRequest = false;
+        state.orderRequestId = null;
         state.orderModalData = action.payload;
       })
       .addCase(createOrder.rejected, (state, action) => {
+        if (state.orderRequestId !== action.meta.requestId) return;
         state.orderRequest = false;
+        state.orderRequestId = null;
         state.error = action.error.message ?? 'Ошибка оформления заказа';
       })
       .addCase(fetchUserOrders.pending, (state, action) => {
@@ -70,20 +79,13 @@ export const orderSlice = createSlice({
         state.userOrdersRequestId = action.meta.requestId;
       })
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
-        if (
-          state.userOrdersRequestId !== action.meta.requestId ||
-          !getCookie('accessToken')
-        ) {
-          return;
-        }
+        if (state.userOrdersRequestId !== action.meta.requestId) return;
         state.isUserOrdersLoading = false;
         state.userOrdersRequestId = null;
         state.userOrders = action.payload;
       })
       .addCase(fetchUserOrders.rejected, (state, action) => {
-        if (state.userOrdersRequestId !== action.meta.requestId) {
-          return;
-        }
+        if (state.userOrdersRequestId !== action.meta.requestId) return;
         state.isUserOrdersLoading = false;
         state.userOrdersRequestId = null;
       })
@@ -91,6 +93,7 @@ export const orderSlice = createSlice({
         state.userOrders = [];
         state.orderModalData = null;
         state.orderRequest = false;
+        state.orderRequestId = null;
         state.isUserOrdersLoading = false;
         state.userOrdersRequestId = null;
         state.error = null;

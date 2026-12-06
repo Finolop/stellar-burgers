@@ -5,17 +5,19 @@ import {
   registerUserApi,
   updateUserApi,
 } from '@api';
-import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { deleteCookie, getCookie, setCookie } from '@utils/cookie';
 
 import type { TLoginData, TRegisterData } from '@api';
+import type { PayloadAction } from '@reduxjs/toolkit';
 import type { TUser } from '@utils-types';
 
 export type TUserState = {
   user: TUser | null;
   isAuthChecked: boolean;
   isLoading: boolean;
+  updateRequestId: string | null;
   error: string | null;
 };
 
@@ -23,6 +25,7 @@ export const userInitialState: TUserState = {
   user: null,
   isAuthChecked: false,
   isLoading: false,
+  updateRequestId: null,
   error: null,
 };
 
@@ -149,20 +152,28 @@ export const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload ?? 'Ошибка регистрации';
       })
-      .addCase(updateUser.pending, (state) => {
+      .addCase(updateUser.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.updateRequestId = action.meta.requestId;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
+        if (state.updateRequestId !== action.meta.requestId) return;
         state.isLoading = false;
+        state.updateRequestId = null;
         state.user = action.payload;
       })
       .addCase(updateUser.rejected, (state, action) => {
+        if (state.updateRequestId !== action.meta.requestId) return;
         state.isLoading = false;
+        state.updateRequestId = null;
         state.error = action.payload ?? 'Ошибка обновления данных';
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
+        state.isLoading = false;
+        state.error = null;
+        state.updateRequestId = null;
       });
   },
 });
