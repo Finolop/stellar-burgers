@@ -28,7 +28,14 @@ export const feedInitialState: TFeedSliceState = {
   currentOrderRequestId: null,
 };
 
-export const fetchFeeds = createAsyncThunk('feed/fetchAll', getFeedsApi);
+export const fetchFeeds = createAsyncThunk<
+  Awaited<ReturnType<typeof getFeedsApi>>,
+  'manual' | void,
+  { state: { feed: TFeedSliceState } }
+>('feed/fetchAll', getFeedsApi, {
+  condition: (source, { getState }): boolean =>
+    source === 'manual' || !getState().feed.isLoading,
+});
 
 export const fetchOrderByNumber = createAsyncThunk(
   'feed/fetchByNumber',

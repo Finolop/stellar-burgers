@@ -34,7 +34,7 @@ export const Feed = (): React.JSX.Element => {
   }, [dispatch]);
 
   const handleGetFeeds = (): void => {
-    void dispatch(fetchFeeds());
+    void dispatch(fetchFeeds('manual'));
   };
 
   if (!orders.length) {
