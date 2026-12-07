@@ -7,12 +7,14 @@ import type { TIngredient } from '@utils-types';
 export type TIngredientsState = {
   items: TIngredient[];
   isLoading: boolean;
+  status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: SerializedError | null;
 };
 
 const initialState: TIngredientsState = {
   items: [],
   isLoading: false,
+  status: 'idle',
   error: null,
 };
 
@@ -37,26 +39,34 @@ export const ingredientsSlice = createSlice({
   selectors: {
     selectIngredients: (state) => state.items,
     selectIngredientsLoading: (state) => state.isLoading,
+    selectIngredientsStatus: (state) => state.status,
     selectIngredientsError: (state) => state.error,
   },
   extraReducers: (builder) => {
     builder
       .addCase(fetchIngredients.pending, (state) => {
         state.isLoading = true;
+        state.status = 'loading';
         state.error = null;
       })
       .addCase(fetchIngredients.fulfilled, (state, action) => {
         state.isLoading = false;
+        state.status = 'succeeded';
         state.items = action.payload;
       })
       .addCase(fetchIngredients.rejected, (state, action) => {
         state.isLoading = false;
+        state.status = 'failed';
         state.error = action.error;
       });
   },
 });
 
-export const { selectIngredients, selectIngredientsLoading, selectIngredientsError } =
-  ingredientsSlice.selectors;
+export const {
+  selectIngredients,
+  selectIngredientsLoading,
+  selectIngredientsStatus,
+  selectIngredientsError,
+} = ingredientsSlice.selectors;
 
 export default ingredientsSlice.reducer;

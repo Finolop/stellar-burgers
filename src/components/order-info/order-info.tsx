@@ -2,7 +2,13 @@ import {
   clearCurrentOrder,
   fetchOrderByNumber,
   selectCurrentOrder,
+  selectCurrentOrderError,
+  selectCurrentOrderStatus,
   selectIngredients,
+  selectIngredientsError,
+  selectIngredientsLoading,
+  selectIngredientsStatus,
+  selectOrderLoading,
 } from '@slices';
 import { Preloader, OrderInfoUI } from '@ui';
 import { useMemo, useEffect } from 'react';
@@ -14,11 +20,17 @@ import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
   const orderData = useSelector(selectCurrentOrder);
+  const isOrderLoading = useSelector(selectOrderLoading);
+  const orderStatus = useSelector(selectCurrentOrderStatus);
+  const orderError = useSelector(selectCurrentOrderError);
 
   const { number } = useParams<{ number: string }>();
   const dispatch = useDispatch();
 
   const ingredients = useSelector(selectIngredients);
+  const isIngredientsLoading = useSelector(selectIngredientsLoading);
+  const ingredientsStatus = useSelector(selectIngredientsStatus);
+  const ingredientsError = useSelector(selectIngredientsError);
 
   useEffect(() => {
     if (number) {
@@ -68,10 +80,42 @@ export const OrderInfo = (): React.JSX.Element => {
       date,
       total,
     };
-  }, [orderData, ingredients]);
+  }, [orderData, ingredients, number]);
+
+  if (
+    isIngredientsLoading ||
+    ingredientsStatus === 'idle' ||
+    isOrderLoading ||
+    orderStatus === 'idle' ||
+    (orderData !== null && orderData.number !== Number(number))
+  ) {
+    return <Preloader />;
+  }
+
+  if (ingredientsError) {
+    return (
+      <p className="text text_type_main-medium pt-6">
+        Не удалось загрузить ингредиенты
+        {ingredientsError.message ? `: ${ingredientsError.message}` : '.'}
+      </p>
+    );
+  }
+
+  if (!ingredients.length) {
+    return <p className="text text_type_main-medium pt-6">Нет ингредиентов</p>;
+  }
+
+  if (orderError) {
+    return (
+      <p className="text text_type_main-medium pt-6">
+        Не удалось загрузить заказ
+        {orderError.message ? `: ${orderError.message}` : '.'}
+      </p>
+    );
+  }
 
   if (!orderInfo) {
-    return <Preloader />;
+    return <p className="text text_type_main-medium pt-6">Заказ не найден</p>;
   }
 
   return <OrderInfoUI orderInfo={orderInfo} />;

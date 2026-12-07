@@ -1,4 +1,9 @@
-import { fetchFeeds, selectFeedOrders } from '@slices';
+import {
+  fetchFeeds,
+  selectFeedError,
+  selectFeedOrders,
+  selectHasLoadedFeeds,
+} from '@slices';
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
 import { useEffect } from 'react';
@@ -9,6 +14,8 @@ import { ORDERS_REFRESH_INTERVAL_MS } from '@utils/constants';
 export const Feed = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const orders = useSelector(selectFeedOrders);
+  const hasLoadedFeeds = useSelector(selectHasLoadedFeeds);
+  const feedError = useSelector(selectFeedError);
 
   useEffect(() => {
     let isStopped = false;
@@ -37,9 +44,15 @@ export const Feed = (): React.JSX.Element => {
     void dispatch(fetchFeeds('manual'));
   };
 
-  if (!orders.length) {
+  if (!hasLoadedFeeds) {
     return <Preloader />;
   }
 
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  const errorText = feedError
+    ? `Не удалось загрузить заказы${feedError.message ? `: ${feedError.message}` : '.'}`
+    : undefined;
+
+  return (
+    <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} errorText={errorText} />
+  );
 };

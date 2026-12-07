@@ -13,6 +13,7 @@ export type TOrderState = {
   orderModalData: TOrder | null;
   userOrders: TOrder[];
   isUserOrdersLoading: boolean;
+  hasLoadedUserOrders: boolean;
   userOrdersRequestId: string | null;
   error: string | null;
 };
@@ -23,6 +24,7 @@ export const orderInitialState: TOrderState = {
   orderModalData: null,
   userOrders: [],
   isUserOrdersLoading: false,
+  hasLoadedUserOrders: false,
   userOrdersRequestId: null,
   error: null,
 };
@@ -52,6 +54,7 @@ export const orderSlice = createSlice({
     selectOrderModalData: (state) => state.orderModalData,
     selectUserOrders: (state) => state.userOrders,
     selectUserOrdersLoading: (state) => state.isUserOrdersLoading,
+    selectHasLoadedUserOrders: (state) => state.hasLoadedUserOrders,
     selectOrderError: (state) => state.error,
   },
   extraReducers: (builder) => {
@@ -81,12 +84,14 @@ export const orderSlice = createSlice({
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
         if (state.userOrdersRequestId !== action.meta.requestId) return;
         state.isUserOrdersLoading = false;
+        state.hasLoadedUserOrders = true;
         state.userOrdersRequestId = null;
         state.userOrders = action.payload;
       })
       .addCase(fetchUserOrders.rejected, (state, action) => {
         if (state.userOrdersRequestId !== action.meta.requestId) return;
         state.isUserOrdersLoading = false;
+        state.hasLoadedUserOrders = true;
         state.userOrdersRequestId = null;
       })
       .addCase(logoutUser.fulfilled, (state) => {
@@ -95,6 +100,7 @@ export const orderSlice = createSlice({
         state.orderRequest = false;
         state.orderRequestId = null;
         state.isUserOrdersLoading = false;
+        state.hasLoadedUserOrders = false;
         state.userOrdersRequestId = null;
         state.error = null;
       });
@@ -108,6 +114,7 @@ export const {
   selectOrderModalData,
   selectUserOrders,
   selectUserOrdersLoading,
+  selectHasLoadedUserOrders,
   selectOrderError,
 } = orderSlice.selectors;
 

@@ -16,6 +16,7 @@ import type { TUser } from '@utils-types';
 export type TUserState = {
   user: TUser | null;
   isAuthChecked: boolean;
+  isAuthChecking: boolean;
   isLoading: boolean;
   updateRequestId: string | null;
   error: string | null;
@@ -24,6 +25,7 @@ export type TUserState = {
 export const userInitialState: TUserState = {
   user: null,
   isAuthChecked: false,
+  isAuthChecking: false,
   isLoading: false,
   updateRequestId: null,
   error: null,
@@ -32,21 +34,30 @@ export const userInitialState: TUserState = {
 export const checkUserAuth = createAsyncThunk<
   TUser | null,
   void,
-  { rejectValue: string }
->('user/checkAuth', async (_, { rejectWithValue }) => {
-  if (!getCookie('accessToken')) {
-    return null;
-  }
+  { state: { user: TUserState }; rejectValue: string }
+>(
+  'user/checkAuth',
+  async (_, { rejectWithValue }) => {
+    if (!getCookie('accessToken')) {
+      return null;
+    }
 
-  try {
-    const res = await getUserApi();
-    return res.user;
-  } catch (err) {
-    deleteCookie('accessToken');
-    localStorage.removeItem('refreshToken');
-    return rejectWithValue((err as Error).message ?? 'Ошибка проверки авторизации');
+    try {
+      const res = await getUserApi();
+      return res.user;
+    } catch (err) {
+      deleteCookie('accessToken');
+      localStorage.removeItem('refreshToken');
+      return rejectWithValue((err as Error).message ?? 'Ошибка проверки авторизации');
+    }
+  },
+  {
+    condition: (_, { getState }): boolean => {
+      const { isAuthChecked, isAuthChecking } = getState().user;
+      return !isAuthChecked && !isAuthChecking;
+    },
   }
-});
+);
 
 export const loginUser = createAsyncThunk<TUser, TLoginData, { rejectValue: string }>(
   'user/login',
@@ -118,11 +129,16 @@ export const userSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(checkUserAuth.pending, (state) => {
+        state.isAuthChecking = true;
+      })
       .addCase(checkUserAuth.fulfilled, (state, action) => {
+        state.isAuthChecking = false;
         state.user = action.payload;
         state.isAuthChecked = true;
       })
       .addCase(checkUserAuth.rejected, (state) => {
+        state.isAuthChecking = false;
         state.user = null;
         state.isAuthChecked = true;
       })
@@ -172,6 +188,7 @@ export const userSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.isLoading = false;
+        state.isAuthChecking = false;
         state.error = null;
         state.updateRequestId = null;
       });

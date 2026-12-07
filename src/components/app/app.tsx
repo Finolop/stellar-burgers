@@ -16,21 +16,13 @@ import {
   Register,
   ResetPassword,
 } from '@pages';
-import {
-  checkUserAuth,
-  fetchIngredients,
-  selectIngredients,
-  selectIngredientsError,
-  selectIngredientsLoading,
-} from '@slices';
-import { Preloader } from '@ui';
+import { checkUserAuth, fetchIngredients } from '@slices';
 import { clsx } from 'clsx';
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { useDispatch, useSelector } from '@services/store';
+import { useDispatch } from '@services/store';
 
-import type { AppContentProps } from './type';
 import type { Location } from 'react-router-dom';
 
 import '../../index.css';
@@ -39,9 +31,6 @@ import styles from './app.module.css';
 
 const App = (): React.JSX.Element => {
   const dispatch = useDispatch();
-  const ingredients = useSelector(selectIngredients);
-  const isIngredientsLoading = useSelector(selectIngredientsLoading);
-  const ingredientsError = useSelector(selectIngredientsError);
 
   useEffect(() => {
     void dispatch(fetchIngredients());
@@ -51,47 +40,12 @@ const App = (): React.JSX.Element => {
   return (
     <div className={styles.app}>
       <AppHeader />
-      <AppContent
-        ingredients={ingredients}
-        isLoading={isIngredientsLoading}
-        error={ingredientsError}
-      />
+      <RouteComponent />
     </div>
   );
 };
 
 export default App;
-
-/* Маршруты показываются только когда ингредиенты загружены: без них не
-   отрисовать ни конструктор, ни состав заказа. */
-const AppContent = ({
-  ingredients,
-  isLoading,
-  error,
-}: AppContentProps): React.JSX.Element => {
-  if (isLoading) {
-    return <Preloader />;
-  }
-
-  if (error) {
-    return (
-      <p className={clsx(styles.message, 'text text_type_main-medium')}>
-        Не удалось загрузить ингредиенты
-        {error.message ? `: ${error.message}` : '.'}
-      </p>
-    );
-  }
-
-  if (!ingredients.length) {
-    return (
-      <p className={clsx(styles.message, 'text text_type_main-medium')}>
-        Нет ингредиентов
-      </p>
-    );
-  }
-
-  return <RouteComponent />;
-};
 
 const formatOrderNumber = (number?: string): string =>
   number ? `#${number.padStart(6, '0')}` : '';
