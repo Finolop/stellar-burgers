@@ -1,25 +1,50 @@
+import {
+  clearCurrentOrder,
+  fetchOrderByNumber,
+  selectCurrentOrder,
+  selectCurrentOrderError,
+  selectCurrentOrderStatus,
+  selectIngredients,
+  selectIngredientsError,
+  selectIngredientsLoading,
+  selectIngredientsStatus,
+  selectOrderLoading,
+} from '@slices';
 import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { useDispatch, useSelector } from '@services/store';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const orderData = useSelector(selectCurrentOrder);
+  const isOrderLoading = useSelector(selectOrderLoading);
+  const orderStatus = useSelector(selectCurrentOrderStatus);
+  const orderError = useSelector(selectCurrentOrderError);
 
-  const ingredients: TIngredient[] = [];
+  const { number } = useParams<{ number: string }>();
+  const dispatch = useDispatch();
 
-  /* Готовим данные для отображения */
+  const ingredients = useSelector(selectIngredients);
+  const isIngredientsLoading = useSelector(selectIngredientsLoading);
+  const ingredientsStatus = useSelector(selectIngredientsStatus);
+  const ingredientsError = useSelector(selectIngredientsError);
+
+  useEffect(() => {
+    if (number) {
+      void dispatch(fetchOrderByNumber(Number(number)));
+    }
+    return (): void => {
+      dispatch(clearCurrentOrder());
+    };
+  }, [dispatch, number]);
+
   const orderInfo = useMemo(() => {
-    if (!orderData || !ingredients.length) return null;
+    if (!orderData || orderData.number !== Number(number) || !ingredients.length) {
+      return null;
+    }
 
     const date = new Date(orderData.createdAt);
 
@@ -55,10 +80,42 @@ export const OrderInfo = (): React.JSX.Element => {
       date,
       total,
     };
-  }, [orderData, ingredients]);
+  }, [orderData, ingredients, number]);
+
+  if (
+    isIngredientsLoading ||
+    ingredientsStatus === 'idle' ||
+    isOrderLoading ||
+    orderStatus === 'idle' ||
+    (orderData !== null && orderData.number !== Number(number))
+  ) {
+    return <Preloader />;
+  }
+
+  if (ingredientsError) {
+    return (
+      <p className="text text_type_main-medium pt-6">
+        Не удалось загрузить ингредиенты
+        {ingredientsError.message ? `: ${ingredientsError.message}` : '.'}
+      </p>
+    );
+  }
+
+  if (!ingredients.length) {
+    return <p className="text text_type_main-medium pt-6">Нет ингредиентов</p>;
+  }
+
+  if (orderError) {
+    return (
+      <p className="text text_type_main-medium pt-6">
+        Не удалось загрузить заказ
+        {orderError.message ? `: ${orderError.message}` : '.'}
+      </p>
+    );
+  }
 
   if (!orderInfo) {
-    return <Preloader />;
+    return <p className="text text_type_main-medium pt-6">Заказ не найден</p>;
   }
 
   return <OrderInfoUI orderInfo={orderInfo} />;

@@ -1,19 +1,58 @@
+import {
+  fetchFeeds,
+  selectFeedError,
+  selectFeedOrders,
+  selectHasLoadedFeeds,
+} from '@slices';
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
+import { useEffect } from 'react';
 
-import type { TOrder } from '@utils-types';
+import { useDispatch, useSelector } from '@services/store';
+import { ORDERS_REFRESH_INTERVAL_MS } from '@utils/constants';
 
 export const Feed = (): React.JSX.Element => {
-  // TODO: Взять переменную из стора
-  const orders: TOrder[] = [];
+  const dispatch = useDispatch();
+  const orders = useSelector(selectFeedOrders);
+  const hasLoadedFeeds = useSelector(selectHasLoadedFeeds);
+  const feedError = useSelector(selectFeedError);
+
+  useEffect(() => {
+    let isStopped = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const refresh = async (): Promise<void> => {
+      await dispatch(fetchFeeds());
+      if (!isStopped) {
+        timeoutId = setTimeout(() => {
+          void refresh();
+        }, ORDERS_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    void refresh();
+
+    return (): void => {
+      isStopped = true;
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [dispatch]);
 
   const handleGetFeeds = (): void => {
-    // TODO: Запросить ленту заказов
+    void dispatch(fetchFeeds('manual'));
   };
 
-  if (!orders.length) {
+  if (!hasLoadedFeeds) {
     return <Preloader />;
   }
 
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  const errorText = feedError
+    ? `Не удалось загрузить заказы${feedError.message ? `: ${feedError.message}` : '.'}`
+    : undefined;
+
+  return (
+    <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} errorText={errorText} />
+  );
 };
