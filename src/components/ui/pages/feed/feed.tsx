@@ -9,6 +9,7 @@ import styles from './feed.module.css';
 export const FeedUI = memo(function FeedUI({
   orders,
   handleGetFeeds,
+  errorText,
 }: FeedUIProps): React.JSX.Element {
   return (
     <main className={styles.containerMain}>
@@ -18,7 +19,13 @@ export const FeedUI = memo(function FeedUI({
       </div>
       <div className={styles.main}>
         <div className={styles.columnOrders}>
-          <OrdersList orders={orders} />
+          {orders.length > 0 ? (
+            <OrdersList orders={orders} />
+          ) : errorText ? (
+            <p className="text text_type_main-medium pt-6">{errorText}</p>
+          ) : (
+            <p className="text text_type_main-medium pt-6">Заказов пока нет</p>
+          )}
         </div>
         <div className={styles.columnInfo}>
           <FeedInfo />
